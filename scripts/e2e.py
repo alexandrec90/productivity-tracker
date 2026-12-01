@@ -44,6 +44,14 @@ OUTCOME = re.compile(
     r"^(?P<id>\S+::\S+) (?P<outcome>PASSED|FAILED|ERROR|SKIPPED|XFAIL|XPASS)"
     r"(?: \((?P<reason>.*?)\))?(?:\s+\[\s*\d+%\])?\s*$"
 )
+# The scheduler's environment sets FORCE_COLOR and PY_COLORS. `--color=no` outranks
+# both, and the escapes are stripped before parsing anyway: a coloured `PASSED` read as
+# no outcome at all once turned a green run into "no local test executed".
+ANSI = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+
+
+def plain(output: str) -> str:
+    return ANSI.sub("", output)
 
 
 def venv_python(root: Path, fallback: str) -> str:
@@ -66,6 +74,7 @@ def pytest_command(python: str, named: Sequence[str] = ()) -> list[str]:
         "-v",
         "-rfE",
         "--tb=short",
+        "--color=no",
         "-p",
         "no:cacheprovider",
     ]
@@ -74,7 +83,7 @@ def pytest_command(python: str, named: Sequence[str] = ()) -> list[str]:
 def outcomes(output: str) -> list[tuple[str, str, str]]:
     """`(id, outcome, reason)` for every test `-v` reported, in order."""
     found = []
-    for line in output.splitlines():
+    for line in plain(output).splitlines():
         match = OUTCOME.match(line.strip())
         if match:
             found.append((match["id"], match["outcome"], match["reason"] or ""))
@@ -82,7 +91,7 @@ def outcomes(output: str) -> list[tuple[str, str, str]]:
 
 
 def failure_lines(output: str) -> list[str]:
-    return [line for line in output.splitlines() if line.startswith(("FAILED ", "ERROR "))]
+    return [line for line in plain(output).splitlines() if line.startswith(("FAILED ", "ERROR "))]
 
 
 def verdict(code: int, output: str, strict: bool) -> tuple[int, list[str]]:

@@ -104,6 +104,40 @@ def test_outcomes_reads_every_verbose_result_line(e2e):
     ]
 
 
+def colour(text: str, code: str) -> str:
+    return f"\x1b[{code}m{text}\x1b[0m"
+
+
+def test_outcomes_reads_lines_pytest_coloured(e2e):
+    # The scheduler's environment carries FORCE_COLOR=1 and PY_COLORS=1, so pytest
+    # wraps each outcome in ANSI escapes: read that way, a green run "executed nothing".
+    passed = "tests/test_e2e_stack.py::test_a " + colour("PASSED", "32") + colour(" [ 25%]", "32")
+    skipped = "tests/test_tray.py::test_icon " + colour("SKIPPED", "33") + " (no pillow here)"
+    assert e2e.outcomes(f"{passed}\n{skipped}") == [
+        ("tests/test_e2e_stack.py::test_a", "PASSED", ""),
+        ("tests/test_tray.py::test_icon", "SKIPPED", "no pillow here"),
+    ]
+    assert e2e.verdict(0, passed, strict=True) == (0, [])
+
+
+def test_plain_strips_every_escape_and_keeps_the_text(e2e):
+    assert e2e.plain(colour("4 passed", "32;1") + ", " + colour("1 skipped", "33")) == (
+        "4 passed, 1 skipped"
+    )
+    assert e2e.plain(PASSED) == PASSED
+    assert e2e.plain("") == ""
+
+
+def test_failure_lines_read_a_coloured_summary(e2e):
+    coloured = colour("FAILED", "31") + " tests/test_e2e_stack.py::test_b - AssertionError: red"
+    assert e2e.failure_lines(coloured) == [SUMMARY]
+
+
+def test_pytest_is_told_not_to_colour_its_output(e2e):
+    """`--color=no` outranks PY_COLORS and FORCE_COLOR, so the artifact stays plain text."""
+    assert "--color=no" in e2e.pytest_command("py")
+
+
 def test_failure_lines_are_pytests_summary_lines_alone(e2e):
     error = "ERROR tests/test_e2e_stack.py::test_a - Failed: the Docker daemon is not running"
     output = "\n".join([PASSED, FAILED, "", SUMMARY, error, "  FAILED indented"])
