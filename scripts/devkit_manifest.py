@@ -117,10 +117,9 @@ MANIFEST: tuple[str, ...] = (
     "scripts/hooks/tests/test_harness_events.py",
     "scripts/hooks/report-harness-defect.py",
     "scripts/hooks/tests/test_report_harness_defect.py",
-    # The task-layer failure artifact. Vendored rather than templated because nothing
-    # in it varies: it resolves `logs/` from the cwd the task set, and the task label
-    # it is given names the file. `notify-wrap.py` is its sibling and stays a template
-    # only because it already was -- the two compose, one per concern.
+    # The dispatched-job failure artifact. Vendored rather than templated because nothing
+    # in it varies: it resolves `logs/` from the cwd it is started in, and the label it
+    # is given names the file.
     "scripts/log-wrap.py",
     "scripts/hooks/tests/test_log_wrap.py",
     # Branch lifecycle: default-branch auto-detected (detect_default_branch), so
@@ -171,22 +170,29 @@ MANIFEST: tuple[str, ...] = (
     # devkit's nightly `devkit-local-e2e` job runs in every checkout. Path-scoped to test
     # files, so it costs the always-loaded tier nothing.
     ".claude/rules/local-e2e.md",
-    # What a script a VS Code task runs starts as. Path-scoped to `scripts/` for the same
-    # reason: `engineering.md` has no room for it (`hot-budget.py`), and a template's
-    # `CLAUDE.md` reaches only a project generated after the fix.
-    ".claude/rules/task-scripts.md",
     # The policy's reference half, and a fixer session's own instructions. Vendored as
     # pointer targets: the rules above cite both. Both sit *outside* `.claude/rules/`,
     # where every `.md` is loaded into every session -- which neither may be.
     ".claude/engineering-evidence.md",
     ".claude/fixer.md",
-    # The one portable task workflow. Its script detects the remote default branch
-    # and owns the mechanical checks; the skill supplies the semantic commit/PR text.
-    ".claude/skills/ship/SKILL.md",
-    # The unattended run: decide instead of asking, log each call, finish through `/ship`.
+    # How a session nobody can type `/ship` for finishes: the intent file, and the task
+    # queue every session leaves later work in. `/ship` itself is Claude Code's built-in,
+    # by the owner's decision (2026-11-23), so no skill here may take its name.
+    ".claude/ship-intent.md",
+    # The unattended run: decide instead of asking, log each call, finish with an intent.
     # Vendored rather than per-user because the operator works across machines, and a
     # skill under `~/.claude/` is one more copy per machine that nothing drift-checks.
     ".claude/skills/go-nuts/SKILL.md",
+    # How a person ships: `/land` commits, opens the PR and gets it merged and synced,
+    # money paths (`[delivery] guarded`) after their gate. Named so it never shadows the
+    # built-in `/ship`, which never merges. The script loads `merge-dependabot-prs.py`
+    # beside it, so the two read `guarded` alike.
+    ".claude/skills/land/SKILL.md",
+    "scripts/land.py",
+    "scripts/hooks/tests/test_land.py",
+    # What `land.py` refuses to push, loaded from beside it.
+    "scripts/land_check.py",
+    "scripts/hooks/tests/test_land_check.py",
     # Codex reads CLAUDE.md through its project-document fallback. The remaining
     # compatibility layer mirrors repository skills and, when a project opts into
     # `.codex/`, translates Claude hook wiring.
@@ -254,7 +260,7 @@ MANIFEST: tuple[str, ...] = (
     # is exactly the kind of thing `templates/` is for. It is rendered from
     # `templates/core/dot-github/actions/setup-python-env/action.yml`, which is a
     # byte-identical copy of devkit's own -- `test_setup_action_template_matches_devkits`
-    # holds the two together the way `notify.py` is held to its template.
+    # holds the two together.
     ".github/workflows/dependabot-automerge.yml",
     # The scheduled-failure reporter qualifies on the same test: it watches a workflow
     # titled `Nightly` (required of every project by the contract test below, exactly as
@@ -301,11 +307,17 @@ _RETIRED_CLAUDE_PATHS: tuple[str, ...] = (
     ".claude/skills/refactor/SKILL.md",
     ".claude/skills/retro/SKILL.md",
     ".claude/skills/retro/extract.py",
+    # Shadowed Claude Code's built-in `/ship`; replaced by `.claude/ship-intent.md`.
+    ".claude/skills/ship/SKILL.md",
     ".claude/skills/task/SKILL.md",
     ".claude/skills/test-skill/SKILL.md",
     ".claude/skills/test-skill/write-artifacts.py",
     ".claude/skills/state-tools/state-engine.py",
     ".claude/skills/state-tools/README.md",
+    # What a script a VS Code task ran could rely on. VS Code is retired and no task
+    # dispatches through it; what a dispatched script still needs is in the generated
+    # `CLAUDE.md`'s "Scripts devkit dispatches".
+    ".claude/rules/task-scripts.md",
 )
 _RETIRED_HARNESS_PATHS: tuple[str, ...] = (
     "scripts/hooks/branch-per-task.py",
