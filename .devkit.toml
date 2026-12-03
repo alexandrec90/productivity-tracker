@@ -125,3 +125,6 @@ url_env = ["DATABASE_URL"]
 
 [frontend]
 enabled = false
+
+[delivery]
+flow = "direct"
