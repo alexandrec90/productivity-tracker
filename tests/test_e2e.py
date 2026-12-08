@@ -56,7 +56,33 @@ def test_the_tier_holds_the_stack_test_and_nothing_outside_the_suite():
         "utf-8"
     )
     elsewhere = ROOT / "scripts" / "hooks" / "tests"
-    assert not [p for p in elsewhere.glob("test_*.py") if "mark.local" in p.read_text("utf-8")]
+    assert not [p for p in elsewhere.glob("test_*.py") if applies_local(p.read_text("utf-8"))]
+
+
+# A marker is applied by a decorator line or a module `pytestmark`, each opening its own
+# line: the words inside a string, as a test of a marker parser writes them, apply nothing.
+LOCAL_MARKER = re.compile(r"^\s*(?:@pytest\.mark\.local\b|pytestmark\s*=.*\bmark\.local\b)", re.M)
+
+
+def applies_local(source: str) -> bool:
+    return bool(LOCAL_MARKER.search(source))
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("import pytest\n\n@pytest.mark.local\ndef test_x(): pass\n", True),
+        ("    @pytest.mark.local\n    def test_x(self): pass\n", True),
+        ("pytestmark = pytest.mark.local\n", True),
+        ("pytestmark = [pytest.mark.slow, pytest.mark.local]\n", True),
+        ('assert parse("import pytest\\n@pytest.mark.local\\ndef test_x(): pass\\n")\n', False),
+        ("# not pytest.mark.local here\n", False),
+        ("@pytest.mark.localish\ndef test_x(): pass\n", False),
+        ("", False),
+    ],
+)
+def test_applies_local_reads_applied_markers_not_mentions(source, expected):
+    assert applies_local(source) is expected
 
 
 def check_yaml_hooks() -> list[dict]:
