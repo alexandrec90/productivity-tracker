@@ -75,7 +75,9 @@ def test_python_passes_runs_mypy_once_per_batch(lint_all, monkeypatch):
 
     lint_all._python_passes(["tests/test_db.py", "scripts/hooks/tests/test_ship.py"], scoped=True)
     mypy = [cmd[3:] for cmd in ran if cmd[2] == "mypy"]
-    assert mypy == [["tests/test_db.py", "--show-error-codes"]]
+    # mypy checks the PR gate's platform on every machine (`MYPY_PLATFORM`).
+    platform = ["--platform", lint_all.MYPY_PLATFORM]
+    assert mypy == [["tests/test_db.py", "--show-error-codes", *platform]]
 
     ran.clear()
     lint_all._python_passes(["scripts/hooks/stop.py"], scoped=True)
