@@ -68,7 +68,8 @@ run = "<command>"  # or agent = "<prompt>", or elevated = "<verb>": exactly one 
 
 `when` and `on` are optional, and these are their defaults. Work that needs a vendored
 change waits with `when = "adopted:<devkit commit>"`, true once this project's
-`DEVKIT_VERSION` holds that commit. A task that must wait for the clock waits in the
+`DEVKIT_VERSION` holds that commit. Work that needs a per-PC variable only a person sets
+waits with `when = "env:<NAME>"`, never by telling its session to stop. A task that must wait for the clock waits in the
 queue rather than costing a session per retry: for a recurring window, `when = "outside:09:30-16:00 UTC-05:00 mon-fri"` (or `inside:`); for one moment,
 `when = "after:2026-11-12T16:05-05:00"`, ISO 8601. Both take a UTC offset, never a zone
 name. `run` executes in that project's checkout, and a failure goes to an agent on that
@@ -79,7 +80,7 @@ again, add a new file**. A malformed file becomes an agent task saying so.
 
 **Anything that does not fit, a case nobody thought of, is a plain `agent` task**, written
 for a session with no memory of this one: what to do, in which files, and what finished
-looks like. **A session with no code change still commits that one file.**
+looks like. Leave out how to test or ship it: that session's own prompt says. **A session with no code change still commits that one file.**
 
 Only what truly needs the human, a payment or a login, reaches them, and only through a
 task the agent attempts first. Your report may say what you queued; it may not leave
